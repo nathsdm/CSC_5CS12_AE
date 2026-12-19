@@ -1,11 +1,16 @@
 from pydantic import BaseModel
 import time
 from src.game import Game
-from src.wordle.utils import choose_target
+import random
+from pathlib import Path
 
+WORDS_DATABASE = Path(__file__).parent / "google-10000-english-no-swears.txt"
 
 def choose_random_word():
-    return str.lower(choose_target())
+    with open(WORDS_DATABASE, encoding="utf-8") as file:
+        words = file.read().splitlines()
+    list_words = [word for word in words if (len(word) >= 4)]
+    return str.lower(random.choice(list_words))
 
 def is_choice_legal(prop:str):
     if len(prop) == 1 and isinstance(prop,str) == True and prop.isalpha() == True:
@@ -39,6 +44,8 @@ class Hangman(Game):
             self.max_time = 90.0
         elif difficulty == "hard":
             self.max_time = 60.0
+        else:
+            raise ValueError
 
 
     def play_turn(self, prop):
