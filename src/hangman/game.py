@@ -171,7 +171,7 @@ class Hangman(Game):
 
     def hangman_imgs_path(self):
         '''
-        get the image filename corresponding to current hp
+        get the hangman image filename corresponding to current hp
         output :
             - str : filename from "1.png" to "7.png"
         '''
