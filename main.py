@@ -50,6 +50,15 @@ async def read_hangman(request: Request):
 # Base de données temporaire pour stocker les parties en cours sur les différents jeux
 games_db: dict[str, Game] = {}
 
+# Getter pour les jeux
+def _get_game(game_id: str) -> Game:
+    if game_id not in games_db:
+        raise HTTPException(status_code=404, detail="Partie introuvable")
+    game = games_db[game_id]
+    if not isinstance(game, Game):
+        raise HTTPException(status_code=400, detail="Ceci n'est pas un jeu")
+    return game
+
 # ========================================== #
 #                 MASTERMIND                 #
 # ========================================== #
@@ -62,12 +71,8 @@ def create_game(config: MastermindConfig):
 
 @app.post("/api/mastermind/{game_id}/guess")
 def make_guess(game_id: str, guess_input: MastermindInput):
-    if game_id not in games_db:
-        raise HTTPException(status_code=404, detail="Partie introuvable")
     
-    game = games_db[game_id]
-    if not isinstance(game, Mastermind):
-        raise HTTPException(status_code=400, detail="Ce jeu n'est pas un Mastermind")
+    game = _get_game(game_id)
     
     try:
         exact, misplaced = game.submit_guess(tuple(guess_input.guess))
@@ -86,6 +91,13 @@ def make_guess(game_id: str, guess_input: MastermindInput):
 #                  WORDLE                    #
 # ========================================== #
 
+def _wordle_response(game: Wordle, guess):
+    return {
+        "wordle_result": game.assess_guess(guess),
+        "attempts": game.attempts,
+        "status": game.status
+    }
+
 @app.post("/api/wordle/create")
 def create_wordle_game(config: WordleConfig):
     game_id = str(uuid.uuid4())
@@ -94,76 +106,53 @@ def create_wordle_game(config: WordleConfig):
 
 @app.post("/api/wordle/{game_id}/guess")
 def make_wordle_guess(game_id: str, guess_input: WordleInput):
-    if game_id not in games_db:
-        raise HTTPException(status_code=404, detail="Partie introuvable")
     
-    game = games_db[game_id]
-    if not isinstance(game, Wordle):
-        raise HTTPException(status_code=400, detail="Ce jeu n'est pas un Wordle")
+    game = _get_game(game_id)
+
+    guess = guess_input.guess.lower()
+
+    if not game.is_admissible(guess):
+        raise ValueError("Le mot proposé n'est pas valide.")
+
+    game.update_constraints(guess)
+    game.attempts += 1
     
-    try:
-        guess = guess_input.guess.lower()
-
-        if not game.is_admissible(guess):
-            raise ValueError("Le mot proposé n'est pas valide.")
-
-        wordle_result = game.assess_guess(guess)
-        game.update_constraints(guess)
-        game.attempts += 1
-        
-        # Update game status based on the guess
-        if guess_input.guess == game.target:
-            game.status = "won"
-        elif game.attempts >= game.max_attempts:
-            game.status = "lost"
-        
-        return {
-            "wordle_result": wordle_result,
-            "attempts": game.attempts,
-            "status": game.status
-        }
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    # Update game status based on the guess
+    if guess_input.guess == game.target:
+        game.status = "won"
+    elif game.attempts >= game.max_attempts:
+        game.status = "lost"
+    
+    return _wordle_response(game, guess)
 
 # ========================================== #
 #                  SUDOKU                    #
 # ========================================== #
 
-@app.post("/api/sudoku/create")
-def create_sudoku_game(config: SudokuConfig):
-    game_id = str(uuid.uuid4())
-    game = Sudoku(config.difficulty)
-    games_db[game_id] = game
-    return {"game_id": game_id, "grid": game.sudoku, "message": "Partie Sudoku créée"}
-
-@app.post("/api/sudoku/{game_id}/check")
-def check_sudoku_solution(game_id: str, sudoku_input: SudokuInput):
-    if game_id not in games_db:
-        raise HTTPException(status_code=404, detail="Partie introuvable")
-
-    game = games_db[game_id]
-    if not isinstance(game, Sudoku):
-        raise HTTPException(status_code=400, detail="Ce jeu n'est pas un Sudoku")
-
+def _sudoku_response(game:Sudoku, sudoku_input: SudokuInput):
     board = sudoku_input.board
-    solved = game.checkPlayerSolution(board)
     return {
-        "solved": solved,
+        "solved": game.checkPlayerSolution(board),
         "errors": game.findErrors(board),
         "status": game.status
     }
+
+@app.post("/api/sudoku/create")
+def create_sudoku_game(config: SudokuConfig):
+    game_id = str(uuid.uuid4())
+    games_db[game_id] = Sudoku(config.difficulty)
+    return {"game_id": game_id, "grid": games_db[game_id].sudoku, "message": "Partie Sudoku créée"}
+
+@app.post("/api/sudoku/{game_id}/check")
+def check_sudoku_solution(game_id: str, sudoku_input: SudokuInput):
+    
+    game = _get_game(game_id)
+
+    return _sudoku_response(game, sudoku_input)
     
 # ========================================== #
 #                 HANGMAN                    #
 # ========================================== #
-
-def _get_hangman_game(game_id: str) -> Hangman:
-    if game_id not in games_db:
-        raise HTTPException(status_code=404, detail="Partie introuvable")
-    game = games_db[game_id]
-    if not isinstance(game, Hangman):
-        raise HTTPException(status_code=400, detail="Ce jeu n'est pas un Hangman")
-    return game
 
 def _hangman_response(game: Hangman, masked_word: str) -> dict:
     return {
@@ -177,26 +166,22 @@ def _hangman_response(game: Hangman, masked_word: str) -> dict:
 
 @app.post("/api/hangman/create")
 def create_hangman_game(config: HangmanConfig):
-    try:
-        game = Hangman(HP=config.HP, difficulty=config.difficulty)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Difficulté invalide (easy, medium ou hard)")
 
     game_id = str(uuid.uuid4())
-    games_db[game_id] = game
-    masked_word = build_masked_word(game.secret, game.good_props)
+    games_db[game_id] = Hangman(HP=config.HP, difficulty=config.difficulty)
+    masked_word = build_masked_word(games_db[game_id].secret, games_db[game_id].good_props)
 
     return {
         "game_id": game_id,
         "masked_word": masked_word,
-        "HP": game.HP,
-        "status": game.status,
+        "HP": games_db[game_id].HP,
+        "status": games_db[game_id].status,
         "message": "Partie Hangman créée",
     }
 
 @app.post("/api/hangman/{game_id}/guess")
 def make_hangman_guess(game_id: str, guess_input: HangmanInput):
-    game = _get_hangman_game(game_id)
+    game = _get_game(game_id)
     try:
         masked_word = game.play_turn(guess_input.prop)
         return _hangman_response(game, masked_word)
