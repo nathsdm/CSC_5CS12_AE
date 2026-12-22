@@ -15,7 +15,7 @@ def choose_random_word():
     '''
     with open(WORDS_DATABASE, encoding="utf-8") as file:
         words = file.read().splitlines()
-    list_words = [word for word in words if (len(word) >= 4)] # filter on length because else it is too easy
+    list_words = [word for word in words if (len(word) >= 5)] # filter on length because else it is too easy
     return str.lower(random.choice(list_words))
 
 def is_choice_legal(prop:str):

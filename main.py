@@ -190,7 +190,7 @@ def make_hangman_guess(game_id: str, guess_input: HangmanInput):
 
 @app.post("/api/hangman/{game_id}/guess-word")
 def make_hangman_word_guess(game_id: str, guess_input: HangmanInput):
-    game = _get_hangman_game(game_id)
+    game = _get_game(game_id)
     try:
         masked_word = game.guess_word(guess_input.prop)
         return _hangman_response(game, masked_word)
@@ -199,7 +199,7 @@ def make_hangman_word_guess(game_id: str, guess_input: HangmanInput):
 
 @app.post("/api/hangman/{game_id}/help")
 def ask_hangman_help(game_id: str):
-    game = _get_hangman_game(game_id)
+    game = _get_game(game_id)
     try:
         masked_word = game.ask_for_help()
         return _hangman_response(game, masked_word)
