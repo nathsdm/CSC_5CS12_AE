@@ -1,0 +1,343 @@
+/* ===== Déblocage du scroll & mise en page des jeux ===== */
+html, body {
+    overflow-y: auto;
+    overflow-x: hidden;
+    height: auto;
+    min-height: 100vh;
+}
+
+body {
+    padding: 32px 20px 64px;
+    background-image:
+        radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.18) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(236, 72, 153, 0.12) 0%, transparent 45%);
+    background-attachment: fixed;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+main, .page {
+    max-width: 780px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+}
+
+/* ===== Conteneurs & textes communs ===== */
+.panel {
+    background: var(--glass-bg, rgba(255, 255, 255, 0.04));
+    backdrop-filter: var(--glass-blur, blur(24px));
+    -webkit-backdrop-filter: var(--glass-blur, blur(24px));
+    border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.1));
+    border-radius: var(--r-lg, 22px);
+    padding: 28px;
+    margin-top: 24px;
+}
+
+.status {
+    margin: 16px 0 20px;
+    font-family: var(--font-body, sans-serif);
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--indigo-soft, #a5b4fc);
+}
+
+.win-message {
+    color: var(--green, #4ade80);
+    font-size: 1.4rem;
+    font-weight: 600;
+    margin-top: 16px;
+}
+
+/* ===== Formulaires, inputs & boutons ===== */
+.guess-form {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+.guess-form input[type="text"],
+input[type="text"],
+input[type="number"],
+select {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.14));
+    border-radius: var(--r-sm, 10px);
+    color: var(--ink, #ffffff);
+    font-family: var(--font-body, sans-serif);
+    padding: 12px 16px;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.guess-form input[type="text"]:focus,
+input[type="text"]:focus,
+input[type="number"]:focus,
+select:focus {
+    border-color: var(--indigo-soft, #a5b4fc);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+}
+
+button[type="submit"],
+.game-btn {
+    background: var(--grad-b, linear-gradient(135deg, #6366f1, #ec4899));
+    color: #ffffff;
+    border: none;
+    border-radius: var(--r-sm, 10px);
+    padding: 12px 22px;
+    font-family: var(--font-body, sans-serif);
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
+}
+
+button[type="submit"]:hover,
+.game-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+    box-shadow: 0 10px 24px rgba(99, 102, 241, 0.3);
+}
+
+/* ===== Mastermind ===== */
+.mastermind-game-area,
+.sudoku-game-area {
+    margin-top: 24px;
+}
+
+.mastermind-results {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.log {
+    padding: 10px 14px;
+    border-radius: var(--r-sm, 10px);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line-2, rgba(255, 255, 255, 0.06));
+    font-family: var(--font-mono, monospace);
+    font-size: 0.9rem;
+    color: var(--ink-2, rgba(255, 255, 255, 0.75));
+}
+
+.log-won {
+    background: rgba(74, 222, 128, 0.14);
+    border-color: rgba(74, 222, 128, 0.35);
+    color: var(--green, #4ade80);
+}
+
+.log-lost {
+    background: rgba(236, 72, 153, 0.14);
+    border-color: rgba(236, 72, 153, 0.35);
+    color: var(--pink-soft, #f9a8d4);
+}
+
+/* ===== Wordle ===== */
+.rules {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.rules span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--line, rgba(255, 255, 255, 0.1));
+    font-family: var(--font-mono, monospace);
+    font-size: 0.85rem;
+    color: var(--ink-2, rgba(255, 255, 255, 0.7));
+}
+
+.guess-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.letter {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-sans, sans-serif);
+    font-size: 1.4rem;
+    font-weight: 700;
+    border-radius: var(--r-sm, 10px);
+    border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--ink, #ffffff);
+    text-transform: uppercase;
+}
+
+.correct {
+    background-color: rgba(74, 222, 128, 0.22);
+    border-color: var(--green, #4ade80);
+    color: #ffffff;
+}
+
+.present {
+    background-color: rgba(251, 191, 36, 0.22);
+    border-color: var(--amber, #fbbf24);
+    color: #ffffff;
+}
+
+.absent {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: var(--ink-3, rgba(255, 255, 255, 0.5));
+}
+
+/* ===== Sudoku (scopé pour ne pas casser Wordle) ===== */
+.sudoku-game-area #board {
+    display: grid;
+    grid-template-columns: repeat(9, 44px);
+    width: fit-content;
+    border: 2px solid var(--indigo-soft, #a5b4fc);
+    border-radius: var(--r-sm, 10px);
+    overflow: hidden;
+    margin-bottom: 20px;
+    background: rgba(13, 18, 32, 0.85);
+}
+
+.sudoku-game-area #board input.cell {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0;
+    background-color: transparent;
+    color: var(--indigo-soft, #a5b4fc);
+    font-family: var(--font-mono, monospace);
+    text-align: center;
+    font-size: 1.3rem;
+    font-weight: 600;
+    opacity: 1;
+}
+
+.sudoku-game-area #board input.cell:focus {
+    background-color: rgba(99, 102, 241, 0.22);
+    outline: none;
+    box-shadow: none;
+}
+
+.sudoku-game-area #board input.cell:nth-child(9n+4),
+.sudoku-game-area #board input.cell:nth-child(9n+7) {
+    border-left: 2px solid rgba(165, 180, 252, 0.55);
+}
+
+.sudoku-game-area #board input.cell:nth-child(n+19):nth-child(-n+27),
+.sudoku-game-area #board input.cell:nth-child(n+46):nth-child(-n+54) {
+    border-bottom: 2px solid rgba(165, 180, 252, 0.55);
+}
+
+.sudoku-game-area #board input.cell.given {
+    font-weight: 700;
+    color: var(--ink, #ffffff);
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.sudoku-game-area #board input.cell.error {
+    background-color: rgba(236, 72, 153, 0.25);
+    color: var(--pink-soft, #f9a8d4);
+}
+
+.sudoku-game-area #board input.cell.won {
+    background-color: rgba(74, 222, 128, 0.22);
+    color: var(--green, #4ade80);
+}
+
+/* ===== Hangman ===== */
+.hangman-word {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 24px 0;
+}
+
+.hangman-char {
+    width: 46px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono, monospace);
+    font-size: 1.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    border-radius: var(--r-sm, 10px);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
+    color: var(--ink, #ffffff);
+}
+
+.hangman-char.revealed {
+    border-color: var(--indigo-soft, #a5b4fc);
+    background: rgba(99, 102, 241, 0.16);
+}
+
+.keyboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
+    gap: 8px;
+    margin: 20px 0;
+}
+
+.key-btn {
+    height: 44px;
+    border-radius: var(--r-sm, 10px);
+    border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--ink, #ffffff);
+    font-family: var(--font-mono, monospace);
+    font-weight: 600;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.key-btn:hover:not(:disabled) {
+    background: rgba(99, 102, 241, 0.25);
+    border-color: var(--indigo-soft, #a5b4fc);
+    transform: translateY(-2px);
+}
+
+.key-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.key-btn.good {
+    background: rgba(74, 222, 128, 0.2);
+    border-color: var(--green, #4ade80);
+    color: var(--green, #4ade80);
+    opacity: 1;
+}
+
+.key-btn.bad {
+    background: rgba(236, 72, 153, 0.16);
+    border-color: rgba(236, 72, 153, 0.4);
+    color: var(--pink-soft, #f9a8d4);
+}
+
+.hangman-stats {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}

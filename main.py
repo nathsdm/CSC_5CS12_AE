@@ -1,14 +1,17 @@
 import uuid
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 
 # Import des jeux
 from src.game import Game
 from src.mastermind.game import Mastermind, MastermindConfig, MastermindInput
 from src.wordle.game import Wordle, WordleConfig, WordleInput
 from src.sudoku.sudoku import Sudoku, SudokuConfig, SudokuInput
+from src.hangman.game import Hangman, HangmanConfig, HangmanInput, build_masked_word
 
 app = FastAPI()
+app.mount("/static", StaticFiles(directory="./src"), name="static")
 
 # ========================================== #
 #                  ROUTES                    #
@@ -35,6 +38,12 @@ async def read_wordle(request: Request):
 @app.get("/sudoku", response_class=HTMLResponse)
 async def read_sudoku(request: Request):
     with open("./src/sudoku/game.html", "r", encoding="utf-8") as f:
+        html_content = f.read()
+    return HTMLResponse(content=html_content, status_code=200)
+
+@app.get("/hangman", response_class=HTMLResponse)
+async def read_hangman(request: Request):
+    with open("./src/hangman/game.html", "r", encoding="utf-8") as f:
         html_content = f.read()
     return HTMLResponse(content=html_content, status_code=200)
 
@@ -143,3 +152,71 @@ def check_sudoku_solution(game_id: str, sudoku_input: SudokuInput):
         "errors": game.findErrors(board),
         "status": game.status
     }
+    
+# ========================================== #
+#                 HANGMAN                    #
+# ========================================== #
+
+def _get_hangman_game(game_id: str) -> Hangman:
+    if game_id not in games_db:
+        raise HTTPException(status_code=404, detail="Partie introuvable")
+    game = games_db[game_id]
+    if not isinstance(game, Hangman):
+        raise HTTPException(status_code=400, detail="Ce jeu n'est pas un Hangman")
+    return game
+
+def _hangman_response(game: Hangman, masked_word: str) -> dict:
+    return {
+        "masked_word": masked_word,
+        "HP": game.HP,
+        "status": game.status,
+        "good_props": game.good_props,
+        "bad_props": game.bad_props,
+        "secret": game.secret if game.status == "lost" else None,
+    }
+
+@app.post("/api/hangman/create")
+def create_hangman_game(config: HangmanConfig):
+    try:
+        game = Hangman(HP=config.HP, difficulty=config.difficulty)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Difficulté invalide (easy, medium ou hard)")
+
+    game_id = str(uuid.uuid4())
+    games_db[game_id] = game
+    masked_word = build_masked_word(game.secret, game.good_props)
+
+    return {
+        "game_id": game_id,
+        "masked_word": masked_word,
+        "HP": game.HP,
+        "status": game.status,
+        "message": "Partie Hangman créée",
+    }
+
+@app.post("/api/hangman/{game_id}/guess")
+def make_hangman_guess(game_id: str, guess_input: HangmanInput):
+    game = _get_hangman_game(game_id)
+    try:
+        masked_word = game.play_turn(guess_input.prop)
+        return _hangman_response(game, masked_word)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e) or "Lettre invalide ou partie terminée")
+
+@app.post("/api/hangman/{game_id}/guess-word")
+def make_hangman_word_guess(game_id: str, guess_input: HangmanInput):
+    game = _get_hangman_game(game_id)
+    try:
+        masked_word = game.guess_word(guess_input.prop)
+        return _hangman_response(game, masked_word)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e) or "Impossible de proposer un mot")
+
+@app.post("/api/hangman/{game_id}/help")
+def ask_hangman_help(game_id: str):
+    game = _get_hangman_game(game_id)
+    try:
+        masked_word = game.ask_for_help()
+        return _hangman_response(game, masked_word)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e) or "Indice déjà utilisé ou partie terminée")

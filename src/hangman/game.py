@@ -179,6 +179,7 @@ class Hangman(Game):
         return str(nbr) + ".png"
 class HangmanConfig(BaseModel):
     HP: int = 6
+    difficulty: str = "easy"
 
 
 class HangmanInput(BaseModel):

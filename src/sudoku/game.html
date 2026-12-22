@@ -2,82 +2,54 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Sudoku</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
-    <style>
-        #board {
-            display: grid;
-            grid-template-columns: repeat(9, 44px);
-            width: fit-content;
-            border: 3px solid var(--pico-contrast);
-            margin-bottom: 20px;
-        }
-        #board input.cell {
-            width: 44px;
-            height: 44px;
-            margin: 0;
-            padding: 0;
-            border: 1px solid var(--pico-muted-border-color);
-            border-radius: 0;
-            background-color: var(--pico-background-color);
-            color: var(--pico-primary);
-            text-align: center;
-            font-size: 1.4em;
-            opacity: 1;
-        }
-        #board input.cell:focus {
-            background-color: var(--pico-primary-focus);
-            box-shadow: none;
-        }
-        /* Bordures épaisses entre les carrés 3 x 3 */
-        #board input.cell:nth-child(9n+4),
-        #board input.cell:nth-child(9n+7) {
-            border-left: 3px solid var(--pico-contrast);
-        }
-        #board input.cell:nth-child(n+19):nth-child(-n+27),
-        #board input.cell:nth-child(n+46):nth-child(-n+54) {
-            border-bottom: 3px solid var(--pico-contrast);
-        }
-        #board input.cell.given {
-            font-weight: bold;
-            color: var(--pico-contrast);
-            background-color: var(--pico-card-sectioning-background-color);
-        }
-        #board input.cell.error {
-            background-color: rgba(231, 76, 60, 0.3);
-            color: #e74c3c;
-        }
-        #board input.cell.won {
-            background-color: rgba(46, 204, 113, 0.3);
-            color: #2ecc71;
-        }
-        #win-message {
-            color: #2ecc71;
-            font-size: 1.5em;
-            font-weight: bold;
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sudoku | Mini Games</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="/static/games.css">
 </head>
 <body>
-    <main>
-        <header>
-            <h1>Sudoku</h1>
+    <main class="page">
+        <nav style="margin-bottom: 24px;">
+            <a href="/" class="btn-secondary">&larr; Retour à l'accueil</a>
+        </nav>
+
+        <header style="margin-bottom: 28px;">
+            <div class="eyebrow" style="margin-bottom: 14px;">
+                <span class="dt"></span>
+                03 / Nombres
+            </div>
+            <h1 class="h-display" style="font-size: clamp(2.4rem, 5vw, 3.6rem); margin-bottom: 8px;">
+                <span class="grd">Sudoku</span>
+            </h1>
+            <p class="body-lg">Complétez la grille 9x9 sans jamais répéter un chiffre par ligne, colonne ou bloc.</p>
         </header>
 
-        <section id="game-config">
-            <label for="difficulty">Niveau :</label>
-            <select id="difficulty">
-                <option value="easy">Facile</option>
-                <option value="normal">Normal</option>
-                <option value="hard">Difficile</option>
+        <section id="game-config" class="panel" style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+            <label for="difficulty" class="body-md" style="font-weight: 500; color: var(--ink);">Niveau :</label>
+            <select id="difficulty" style="min-width: 160px;">
+                <option value="easy" style="background: var(--bg-2); color: var(--ink);">Facile</option>
+                <option value="normal" style="background: var(--bg-2); color: var(--ink);">Normal</option>
+                <option value="hard" style="background: var(--bg-2); color: var(--ink);">Difficile</option>
             </select>
-            <button onclick="startGame()">Nouvelle partie</button>
+            <button type="button" class="game-btn" onclick="startGame()">Nouvelle partie</button>
         </section>
 
-        <section id="game-area" style="display:none;" aria-live="polite">
-            <p id="win-message" style="display:none;">Bravo !</p>
-            <div id="board" aria-label="Grille de jeu"></div>
-            <button onclick="checkSolution()">Vérifier</button>
+        <section id="game-area" class="panel sudoku-game-area" aria-live="polite" hidden>
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+                <p id="status" class="status" style="margin: 0;">Remplissez les cases vides de 1 à 9.</p>
+                <p id="win-message" class="win-message" style="margin: 0;" hidden>Bravo ! Grille complétée !</p>
+            </div>
+
+            <div style="display: flex; justify-content: center; overflow-x: auto; padding-bottom: 4px;">
+                <div id="board" aria-label="Grille de jeu"></div>
+            </div>
+
+            <div style="display: flex; justify-content: center; gap: 12px; margin-top: 8px;">
+                <button type="button" class="game-btn" onclick="checkSolution()">Vérifier la grille</button>
+            </div>
         </section>
     </main>
 
@@ -99,8 +71,10 @@
 
             // Met à jour l'interface web
             drawBoard(data.grid);
-            document.getElementById('game-area').style.display = 'block';
-            document.getElementById('win-message').style.display = 'none';
+            document.getElementById('game-area').hidden = false;
+            document.getElementById('win-message').hidden = true;
+            document.getElementById('status').hidden = false;
+            document.getElementById('status').textContent = 'Remplissez les cases vides de 1 à 9.';
         }
 
         // Fonction pour afficher la grille (0 = case vide)
@@ -149,6 +123,8 @@
 
         // Fonction pour envoyer la grille au code Python
         async function checkSolution() {
+            const status = document.getElementById('status');
+
             try {
                 const response = await fetch(`/api/sudoku/${currentGameId}/check`, {
                     method: 'POST',
@@ -158,7 +134,7 @@
                 const data = await response.json();
 
                 if (!response.ok) {
-                    console.error('Erreur :', data.detail);
+                    status.textContent = data.detail || 'Erreur lors de la vérification.';
                     return;
                 }
 
@@ -166,12 +142,14 @@
             }
             catch (error) {
                 console.error('Erreur :', error);
+                status.textContent = 'Erreur de connexion au serveur.';
             }
         }
 
         // Fonction pour surligner les erreurs en rouge, ou toute la grille en vert si gagné
         function showResult(data) {
             const cells = document.querySelectorAll('#board .cell');
+            const status = document.getElementById('status');
 
             cells.forEach(cell => cell.classList.remove('error'));
             data.errors.forEach(([row, col]) => cells[row * 9 + col].classList.add('error'));
@@ -181,7 +159,13 @@
                     cell.classList.add('won');
                     cell.readOnly = true;
                 });
-                document.getElementById('win-message').style.display = 'block';
+                status.hidden = true;
+                document.getElementById('win-message').hidden = false;
+            } else if (data.errors.length > 0) {
+                const n = data.errors.length;
+                status.textContent = `${n} erreur${n > 1 ? 's' : ''} détectée${n > 1 ? 's' : ''} dans la grille.`;
+            } else {
+                status.textContent = 'Aucune erreur pour le moment, continuez !';
             }
         }
     </script>
