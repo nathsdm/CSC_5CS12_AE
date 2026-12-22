@@ -1,4 +1,4 @@
-/* ===== Déblocage du scroll & mise en page des jeux ===== */
+/* ===== Mise en page des jeux ===== */
 html, body {
     overflow-y: auto;
     overflow-x: hidden;
@@ -25,7 +25,7 @@ main, .page {
     z-index: 1;
 }
 
-/* ===== Conteneurs & textes communs ===== */
+/* ===== Style des blocs de texte ===== */
 .panel {
     background: var(--glass-bg, rgba(255, 255, 255, 0.04));
     backdrop-filter: var(--glass-blur, blur(24px));
@@ -198,7 +198,7 @@ button[type="submit"]:hover,
     color: var(--ink-3, rgba(255, 255, 255, 0.5));
 }
 
-/* ===== Sudoku (scopé pour ne pas casser Wordle) ===== */
+/* ===== Sudoku ===== */
 .sudoku-game-area #board {
     display: grid;
     grid-template-columns: repeat(9, 44px);
