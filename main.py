@@ -19,7 +19,7 @@ app.mount("/static", StaticFiles(directory="./src"), name="static")
 
 @app.get("/", response_class=HTMLResponse)
 async def read_root(request: Request):
-    with open("./src/index.html", "r") as f:
+    with open("./src/index.html", "r", encoding="utf-8") as f:
         html_content = f.read()
     return HTMLResponse(content=html_content, status_code=200)
 
