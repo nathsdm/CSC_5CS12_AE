@@ -276,6 +276,29 @@ button[type="submit"]:hover,
     color: var(--green, #4ade80);
 }
 
+.sudoku-game-area-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.sudoku-board-container {
+    display: flex;
+    justify-content: center;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.sudoku-game-area-bottom {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 8px;
+}
+
 /* ===== Hangman ===== */
 .hangman-word {
     display: flex;
@@ -382,27 +405,4 @@ button[type="submit"]:hover,
     align-items: center;
     gap: 14px;
     flex-wrap: wrap;
-}
-
-.sudoku-game-area-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 20px;
-}
-
-.sudoku-board-container {
-    display: flex;
-    justify-content: center;
-    overflow-x: auto;
-    padding-bottom: 4px;
-}
-
-.sudoku-game-area-bottom {
-    display: flex;
-    justify-content: center;
-    gap: 12px;
-    margin-top: 8px;
 }

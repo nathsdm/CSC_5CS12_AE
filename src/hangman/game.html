@@ -13,7 +13,7 @@
             <a href="/" class="btn-secondary"><i class="fa fa-home"></i> Retour à l'accueil</a>
         </nav>
 
-        <header style="margin-bottom: 28px;">
+        <header>
             <div class="eyebrow">
                 <span class="dt"></span>
                 03 / Rapidité
@@ -24,44 +24,28 @@
             <p class="body-lg">Devinez le mot anglais, attention à vos vies !!</p>
         </header>
 
-        <section id="game-config" class="panel game-config">
-            <label for="difficulty" class="body-md" style="color: var(--ink);">Difficulté :</label>
-            <select id="difficulty">
-                <option value="easy" style="background: var(--bg-2); color: var(--ink);">Facile (sans chrono)</option>
-                <option value="medium" style="background: var(--bg-2); color: var(--ink);">Moyen (90s)</option>
-                <option value="hard" style="background: var(--bg-2); color: var(--ink);">Difficile (60s)</option>
+        <section class="panel game-config">
+            <label for="difficulty">Difficulté</label>
+            <select id="difficulty" style="color-scheme: dark">
+                <option value="easy">Facile (sans chrono)</option>
+                <option value="medium">Moyen (90 s)</option>
+                <option value="hard">Difficile (60 s)</option>
             </select>
             <button class="game-btn" id="start" onclick="startGame()">Nouvelle partie</button>        </section>
 
-        <!-- Zone de jeu -->
-        <section id="game-area" class="panel" hidden>
+        <section id="game" class="panel" hidden>
             <div class="hangman-stats">
-                <p id="status" class="status" style="margin: 0;">Proposez une lettre !</p>
-                <div class="rules" style="margin: 0;">
-                    <span>Vies : <strong id="hp" style="color: var(--pink-soft);"></strong>/6</span>
-                    <span id="timer"></span>
-                </div>
+                <span>Vies : <strong id="hp"></strong>/6</span>
+                <span id="timer"></span>
             </div>
+            <p id="message" class="status" role="status"></p>
+            <div id="word" class="hangman-word"></div>
+            <div id="keyboard" class="keyboard"></div>
 
-            <!-- Mot masqué -->
-            <div id="word-display" class="hangman-word" aria-label="Mot à deviner"></div>
-
-            <!-- Clavier virtuel A-Z -->
-            <div id="keyboard" class="keyboard" aria-label="Clavier de lettres"></div>
-
-            <!-- Actions : deviner le mot complet + indice -->
-            <form class="guess-form" onsubmit="submitFullWord(event)">
-                <input
-                    id="word-input"
-                    type="text"
-                    autocomplete="off"
-                    placeholder="Tenter le mot entier..."
-                    aria-label="Proposer le mot complet"
-                    style="flex: 1; min-width: 180px;"
-                >
-                <button type="submit" id="word-btn">Tenter le mot</button>
-                <button type="button" id="clue-btn" class="btn-secondary" onclick="askForHelp()">Indice (1)</button>
-                <button type="button" id="restart-btn" class="btn-secondary" onclick="startGame()" hidden>Rejouer</button>
+            <form class="guess-form" onsubmit="submitWord(event)">
+                <input type="text" id="guess" placeholder="Mot entier" aria-label="Mot entier" autocomplete="off" required>
+                <button type="submit" id="submit">Valider</button>
+                <button type="button" id="clue" class="btn-secondary" onclick="play('help')">Indice</button>
             </form>
         </section>
     </main>

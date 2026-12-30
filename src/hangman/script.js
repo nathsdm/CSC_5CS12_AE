@@ -1,184 +1,102 @@
-let currentGameId = null;
-let timerInterval = null;
-let timeLeft = 0;
+const keyboard = document.getElementById('keyboard');
+const word = document.getElementById('word');
+const input = document.getElementById('guess');
+const clue = document.getElementById('clue');
+const message = document.getElementById('message');
+const timer = document.getElementById('timer');
+const start = document.getElementById('start');
+let gameId;
+let interval;
 
-const ALPHABET = 'abcdefghijklmnopqrstuvwxyz'.split('');
+for (const letter of 'abcdefghijklmnopqrstuvwxyz') { //le clavier reste le même entre deux parties
+    const key = document.createElement('button');
+    key.className = 'key-btn';
+    key.textContent = letter;
+    key.onclick = () => play('guess', letter);
+    keyboard.appendChild(key); }
 
-function buildKeyboard() {
-    const keyboard = document.getElementById('keyboard');
-    keyboard.innerHTML = '';
+async function send(path, body) {
+    const response = await fetch('/api/hangman/' + path, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail);
+    return data; }
 
-    ALPHABET.forEach(letter => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'key-btn';
-        btn.id = `key-${letter}`;
-        btn.textContent = letter;
-        btn.onclick = () => playLetter(letter);
-        keyboard.appendChild(btn);
-    });
-}
-
-function renderWord(maskedWord) {
-    const container = document.getElementById('word-display');
-    container.innerHTML = '';
-
-    maskedWord.split('').forEach(char => {
-        const box = document.createElement('div');
-        box.className = char === '_' ? 'hangman-char' : 'hangman-char revealed';
-        box.textContent = char === '_' ? '' : char;
-        container.appendChild(box);
-    });
-}
-
-function startTimer(difficulty) {
-    clearInterval(timerInterval);
-    const badge = document.getElementById('timer-badge');
-    const display = document.getElementById('timer-display');
-
-    if (difficulty === 'easy') {
-        badge.hidden = true;
-        return;
-    }
-
-    timeLeft = difficulty === 'hard' ? 60 : 90;
-    display.textContent = timeLeft;
-    badge.hidden = false;
-
-    timerInterval = setInterval(() => {
-        timeLeft--;
-        display.textContent = Math.max(0, timeLeft);
-        if (timeLeft <= 0) {
-            clearInterval(timerInterval);
-            document.getElementById('status').textContent = 'Temps écoulé ! Partie perdue.';
-            endGame();
-        }
-    }, 1000);
-}
-
-// Création d'une partie (adapte les champs si ton endpoint n'attend que { HP: 6 })
 async function startGame() {
     const difficulty = document.getElementById('difficulty').value;
+    const data = await send('create', {HP: 6, difficulty});
+    gameId = data.game_id;
+    document.getElementById('game').hidden = false;
+    input.value = '';
+    input.disabled = false;
+    document.getElementById('submit').disabled = false;
+    clue.disabled = false;
+    start.textContent = 'Rejouer';
+    updateGame(data);
+    startTimer(difficulty); }
 
+function startTimer(difficulty) {
+    clearInterval(interval);
+    timer.textContent = '';
+    if (difficulty === 'easy') return;
+
+    let seconds = difficulty === 'hard' ? 60 : 90;
+    timer.textContent = seconds + ' s';
+    interval = setInterval(() => {
+        seconds--;
+        timer.textContent = seconds + ' s';
+        if (seconds === 0) endGame('Tic Tac Tic Tac, le temps est écoulé !'); }, 1000); }
+
+function submitWord(event) {
+    event.preventDefault();
+    const guess = input.value.trim().toLowerCase();
+    if (guess) play('guess-word', guess); }
+
+async function play(action, prop) {
+    if (!gameId) return;
     try {
-        const response = await fetch('/api/hangman/create', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ HP: 6, difficulty: difficulty })
-        });
-        const data = await response.json();
+        const data = await send(gameId + '/' + action, {prop});
+        if (gameId) {
+            if (action === 'help') clue.disabled = true;
+            if (action === 'guess-word') input.value = '';
+            updateGame(data);
+            if (action === 'guess-word' && data.status === 'playing') message.textContent = 'Raté, ce n\'est pas le mot.'; } }
+    catch (error) {
+        if (gameId) message.textContent = error.message; } }
 
-        currentGameId = data.game_id;
-        buildKeyboard();
-        renderWord(data.masked_word || '____');
+function updateGame(data) {
+    document.getElementById('hp').textContent = data.HP;
+    word.textContent = '';
+    for (const letter of data.masked_word) {
+        const box = document.createElement('span');
+        box.className = 'hangman-char';
+        if (letter !== '_') {
+            box.textContent = letter;
+            box.classList.add('revealed'); }
+        word.appendChild(box); }
 
-        document.getElementById('game-area').hidden = false;
-        document.getElementById('hp-display').textContent = data.HP ?? 6;
-        document.getElementById('status').textContent = 'Proposez une lettre, je vous dirai si elle est dans mon mot !';
-        document.getElementById('status').className = 'status';
-        document.getElementById('clue-btn').disabled = false;
-        document.getElementById('clue-btn').textContent = 'Indice (1 par partie)';
-        document.getElementById('clue-btn').style.backgroundColor = '';
-        document.getElementById('restart-btn').hidden = true;
+    const good = data.good_props || []; //la création ne renvoie pas les lettres jouées
+    const bad = data.bad_props || [];
+    for (const key of keyboard.children) {
+        const letter = key.textContent;
+        key.classList.toggle('good', good.includes(letter));
+        key.classList.toggle('bad', bad.includes(letter));
+        key.disabled = good.includes(letter) || bad.includes(letter); }
 
-        startTimer(difficulty);
-    } catch (error) {
-        console.error('Erreur lors de la création de la partie :', error);
-    }
-}
-
-// Jouer une lettre (correspond à HangmanInput(prop=...))
-async function playLetter(letter) {
-    if (!currentGameId) return;
-
-    try {
-        const response = await fetch(`/api/hangman/${currentGameId}/guess`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ prop: letter })
-        });
-        const data = await response.json();
-
-        if (!response.ok) {
-            document.getElementById('status').textContent = data.detail || 'Action invalide.';
-            return;
-        }
-
-        updateGameState(data, letter);
-    } catch (error) {
-        console.error('Erreur :', error);
-    }
-}
-
-// Demander un indice
-async function askForHelp() {
-    if (!currentGameId) return;
-
-    try {
-        const response = await fetch(`/api/hangman/${currentGameId}/help`, {
-            method: 'POST'
-        });
-        const data = await response.json();
-
-        if (!response.ok || data.detail === 'Indice déjà utilisé ou partie terminée') {
-            document.getElementById('status').textContent = data.detail || 'Indice déjà utilisé.';
-            return;
-        }
-
-        document.getElementById('clue-btn').disabled = true;
-        document.getElementById('clue-btn').textContent = 'Indice utilisé';
-        document.getElementById('clue-btn').style.backgroundColor = 'var(--gray-dark)';
-        updateGameState(data);
-    } catch (error) {
-        console.error('Erreur :', error);
-    }
-}
-
-function updateGameState(data, playedLetter = null) {
-    const status = document.getElementById('status');
-
-    if (data.masked_word) {
-        renderWord(data.masked_word);
-    }
-    if (data.HP !== undefined) {
-        document.getElementById('hp-display').textContent = data.HP;
-    }
-
-    // Met à jour la couleur des touches du clavier
-    if (Array.isArray(data.good_props)) {
-        data.good_props.forEach(l => {
-            const btn = document.getElementById(`key-${l}`);
-            if (btn) { btn.classList.add('good'); btn.disabled = true; }
-        });
-    }
-    if (Array.isArray(data.bad_props)) {
-        data.bad_props.forEach(l => {
-            const btn = document.getElementById(`key-${l}`);
-            if (btn) { btn.classList.add('bad'); btn.disabled = true; }
-        });
-    }
-    if (playedLetter) {
-        const btn = document.getElementById(`key-${playedLetter}`);
-        if (btn) btn.disabled = true;
-    }
-
+    message.className = 'status'; //remet le style normal après une victoire
+    message.textContent = 'Proposez une lettre.';
     if (data.status === 'won') {
-        status.textContent = 'Bravo ! Vous avez trouvé le mot !';
-        status.className = 'win-message';
-        endGame();
-    } else if (data.status === 'lost') {
-        status.textContent = data.secret
-            ? `Perdu ! Le mot était : ${data.secret.toUpperCase()}`
-            : 'Dommage ! Vous avez perdu.';
-        endGame();
-    } else {
-        status.textContent = `Il vous reste ${data.HP ?? '?'} points de vie.`;
-    }
-}
+        endGame('Bravo !');
+        message.className = 'win-message'; }
+    if (data.status === 'lost') endGame('Perdu ! Le mot était ' + data.secret + '.'); }
 
-function endGame() {
-    clearInterval(timerInterval);
-    document.querySelectorAll('.key-btn').forEach(btn => btn.disabled = true);
-    document.getElementById('clue-btn').disabled = true;
-    document.getElementById('restart-btn').hidden = false;
-}
+function endGame(text) {
+    clearInterval(interval);
+    gameId = null;
+    message.textContent = text;
+    input.disabled = true;
+    clue.disabled = true;
+    document.getElementById('submit').disabled = true;
+    for (const key of keyboard.children) key.disabled = true; }
