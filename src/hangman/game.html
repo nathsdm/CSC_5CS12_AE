@@ -21,7 +21,7 @@
             <h1 class="h-display">
                 <span class="grd">Hangman</span>
             </h1>
-            <p class="body-lg">Devinez le mot anglais lettre par lettre. Chaque erreur vous fait perdre un point de vie !</p>
+            <p class="body-lg">Devinez le mot anglais, attention à vos vies !!</p>
         </header>
 
         <section id="game-config" class="panel game-config">
@@ -31,25 +31,38 @@
                 <option value="medium" style="background: var(--bg-2); color: var(--ink);">Moyen (90s)</option>
                 <option value="hard" style="background: var(--bg-2); color: var(--ink);">Difficile (60s)</option>
             </select>
-            <button type="button" class="game-btn" onclick="startGame()">Nouvelle partie</button>
-        </section>
+            <button class="game-btn" id="start" onclick="startGame()">Nouvelle partie</button>        </section>
 
-        <section id="game-area" class="panel" aria-live="polite" hidden>
+        <!-- Zone de jeu -->
+        <section id="game-area" class="panel" hidden>
             <div class="hangman-stats">
-                <p id="status" class="status" style="margin: 0;">Proposez une lettre, je vous dirai si elle est dans mon mot !</p>
+                <p id="status" class="status" style="margin: 0;">Proposez une lettre !</p>
                 <div class="rules" style="margin: 0;">
-                    <span>HP : <strong id="hp-display" style="color: var(--pink-soft);">6</strong>/6</span>
-                    <span id="timer-badge" hidden>Temps : <strong id="timer-display">90</strong>s</span>
+                    <span>Vies : <strong id="hp" style="color: var(--pink-soft);"></strong>/6</span>
+                    <span id="timer"></span>
                 </div>
             </div>
 
-            <div id="word-display" class="hangman-word"></div>
+            <!-- Mot masqué -->
+            <div id="word-display" class="hangman-word" aria-label="Mot à deviner"></div>
 
-            <div id="keyboard" class="keyboard"></div>
-            
-            <button type="button" id="clue-btn" class="btn-secondary" onclick="askForHelp()">Indice (1 par partie)</button>
-            <button type="button" id="restart-btn" class="btn-secondary" onclick="startGame()" hidden>Rejouer</button>
+            <!-- Clavier virtuel A-Z -->
+            <div id="keyboard" class="keyboard" aria-label="Clavier de lettres"></div>
 
+            <!-- Actions : deviner le mot complet + indice -->
+            <form class="guess-form" onsubmit="submitFullWord(event)">
+                <input
+                    id="word-input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Tenter le mot entier..."
+                    aria-label="Proposer le mot complet"
+                    style="flex: 1; min-width: 180px;"
+                >
+                <button type="submit" id="word-btn">Tenter le mot</button>
+                <button type="button" id="clue-btn" class="btn-secondary" onclick="askForHelp()">Indice (1)</button>
+                <button type="button" id="restart-btn" class="btn-secondary" onclick="startGame()" hidden>Rejouer</button>
+            </form>
         </section>
     </main>
 
