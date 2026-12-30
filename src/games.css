@@ -25,6 +25,14 @@ main, .page {
     z-index: 1;
 }
 
+nav {
+    margin-bottom: 24px;
+}
+
+header{
+    margin-bottom: 28px;
+}
+
 /* ===== Style des blocs de texte ===== */
 .panel {
     background: var(--glass-bg, rgba(255, 255, 255, 0.04));
@@ -56,6 +64,7 @@ main, .page {
     display: flex;
     gap: 12px;
     margin-top: 20px;
+    margin-bottom: 20px;
     flex-wrap: wrap;
 }
 
@@ -196,6 +205,15 @@ button[type="submit"]:hover,
     background-color: rgba(255, 255, 255, 0.06);
     border-color: rgba(255, 255, 255, 0.12);
     color: var(--ink-3, rgba(255, 255, 255, 0.5));
+}
+
+.game-area-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
 }
 
 /* ===== Sudoku ===== */
@@ -340,4 +358,51 @@ button[type="submit"]:hover,
     flex-wrap: wrap;
     gap: 12px;
     margin-bottom: 16px;
+}
+
+/* ===== Modifications additionnelles ===== */
+.eyebrow {
+    margin-bottom: 14px;
+}
+
+.h-display {
+    font-size: clamp(2.4rem, 5vw, 3.6rem);
+    margin-bottom: 8px;
+}
+
+.guess-input {
+    flex: 1;
+    min-width: 180px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+}
+
+.game-config {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.sudoku-game-area-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.sudoku-board-container {
+    display: flex;
+    justify-content: center;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.sudoku-game-area-bottom {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 8px;
 }

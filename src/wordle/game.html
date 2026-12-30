@@ -2,42 +2,30 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Wordle | Mini Games</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+    <title>Mini Games</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="/static/styles.css">
     <link rel="stylesheet" href="/static/games.css">
 </head>
 <body>
     <main class="page">
-        <nav style="margin-bottom: 24px;">
-            <a href="/" class="btn-secondary">&larr; Retour à l'accueil</a>
+        <nav>
+            <a href="/" class="btn-secondary"><i class="fa fa-home"></i> Retour à l'accueil</a>
         </nav>
 
-        <header style="margin-bottom: 28px;">
-            <div class="eyebrow" style="margin-bottom: 14px;">
+        <header>
+            <div class="eyebrow">
                 <span class="dt"></span>
                 01 / Vocabulaire
             </div>
-            <h1 class="h-display" style="font-size: clamp(2.4rem, 5vw, 3.6rem); margin-bottom: 8px;">
+            <h1 class="h-display">
                 <span class="grd">Wordle</span>
             </h1>
-            <p class="body-lg">Trouvez le mot mystère en six essais.</p>
+            <p class="body-lg">Trouvez le mot en six essais. Attention, le jeu est en anglais !</p>
         </header>
 
-        <section id="game-config" class="panel intro" aria-labelledby="welcome-title">
-            <h2 id="welcome-title" style="margin-bottom: 10px;">Prêt à jouer ?</h2>
-            <p class="body-md">Devinez le mot de 5 lettres. Chaque couleur vous donnera un indice pour votre prochaine tentative.</p>
-            <div class="rules">
-                <span><strong>5</strong> lettres</span>
-                <span><strong>6</strong> essais</span>
-            </div>
-        </section>
-
         <section id="game-area" class="panel" aria-live="polite" hidden>
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+            <div class="game-area-top">
                 <p id="status" class="status" style="margin: 0;">À vous de jouer !</p>
                 <div class="rules" style="margin: 0;">
                     <span><strong style="color: var(--green);">■</strong> Bien placée</span>
@@ -46,134 +34,25 @@
                 </div>
             </div>
 
-            <div id="board" aria-label="Grille de jeu"></div>
-
             <form class="guess-form" onsubmit="submitGuess(event)">
                 <input
                     id="guess-input"
+                    class="guess-input"
                     type="text"
                     minlength="5"
                     maxlength="5"
                     autocomplete="off"
                     placeholder="Mot de 5 lettres..."
-                    aria-label="Proposition de cinq lettres"
                     required
-                    style="flex: 1; min-width: 180px; text-transform: uppercase; letter-spacing: 0.12em;"
                 >
                 <button type="submit" id="submit-btn">Valider</button>
                 <button type="button" id="restart-btn" class="btn-secondary" onclick="startGame()" hidden>Rejouer</button>
             </form>
+
+            <div id="board"></div>
         </section>
     </main>
 
-    <script>
-        let currentGameId = null;
-
-        // Fonction pour appeler la route Python qui crée la partie
-        async function startGame() {
-            const response = await fetch('/api/wordle/create', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ word_length: 5, max_attempts: 6 })
-            });
-            const data = await response.json();
-
-            currentGameId = data.game_id;
-
-            // Réinitialise et met à jour l'interface web
-            document.getElementById('board').innerHTML = '';
-            document.getElementById('game-config').hidden = true;
-            document.getElementById('game-area').hidden = false;
-            document.getElementById('status').textContent = 'À vous de jouer !';
-            document.getElementById('status').className = 'status';
-
-            const input = document.getElementById('guess-input');
-            input.value = '';
-            input.disabled = false;
-            document.getElementById('submit-btn').disabled = false;
-            document.getElementById('restart-btn').hidden = true;
-            input.focus();
-        }
-
-        startGame();
-
-        // Fonction pour envoyer la proposition au code Python
-        async function submitGuess(event) {
-            event.preventDefault();
-            const inputEl = document.getElementById('guess-input');
-            const input = inputEl.value.trim().toLowerCase();
-
-            try {
-                const response = await fetch(`/api/wordle/${currentGameId}/guess`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ guess: input })
-                });
-                const data = await response.json();
-
-                if (!response.ok) {
-                    document.getElementById('status').textContent =
-                        data.detail || "Proposition invalide";
-                    return;
-                }
-
-                inputEl.value = '';
-                updateBoard(data);
-            }
-            catch (error) {
-                console.error("Erreur lors de l'envoi de la proposition :", error);
-                document.getElementById('status').textContent =
-                    "Erreur lors de l'envoi de la proposition. Veuillez réessayer.";
-            }
-        }
-
-        // Fonction pour mettre à jour la grille de jeu
-        function updateBoard(data) {
-            const board = document.getElementById('board');
-            const status = document.getElementById('status');
-
-            // Met à jour la grille de jeu
-            const guessRow = document.createElement('div');
-            guessRow.className = 'guess-row';
-            board.appendChild(guessRow);
-
-            const entries = Object.entries(data.wordle_result)
-                .sort(([indexA], [indexB]) => Number(indexA) - Number(indexB));
-
-            entries.forEach(([index, letterInfo]) => {
-                const [letter, emoji] = Object.entries(letterInfo)[0];
-
-                const colorClass = {
-                    "🟩": "correct",
-                    "🟧": "present",
-                    "⬛": "absent"
-                }[emoji] || "absent";
-
-                const letterDiv = document.createElement("div");
-                letterDiv.className = `letter ${colorClass}`;
-                letterDiv.textContent = letter;
-                guessRow.appendChild(letterDiv);
-            });
-
-            // Met à jour le message d'état et gère la fin de partie
-            if (data.status === "won") {
-                status.textContent = "Félicitations ! Vous avez trouvé le mot !";
-                status.className = "win-message";
-                endGame();
-            } else if (data.status === "lost") {
-                status.textContent = "Dommage ! Vous avez épuisé vos essais.";
-                endGame();
-            } else {
-                status.textContent = `Essais restants : ${6 - data.attempts}`;
-                document.getElementById('guess-input').focus();
-            }
-        }
-
-        function endGame() {
-            document.getElementById('guess-input').disabled = true;
-            document.getElementById('submit-btn').disabled = true;
-            document.getElementById('restart-btn').hidden = false;
-        }
-    </script>
+    <script src="/static/wordle/script.js"></script>
 </body>
 </html>

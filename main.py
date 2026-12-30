@@ -95,7 +95,8 @@ def _wordle_response(game: Wordle, guess):
     return {
         "wordle_result": game.assess_guess(guess),
         "attempts": game.attempts,
-        "status": game.status
+        "status": game.status,
+        "correct_word": game.target if game.status == "lost" else None # garde le mot secret jusqu'à la fin de la partie
     }
 
 @app.post("/api/wordle/create")
@@ -186,16 +187,7 @@ def make_hangman_guess(game_id: str, guess_input: HangmanInput):
         masked_word = game.play_turn(guess_input.prop)
         return _hangman_response(game, masked_word)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e) or "Lettre invalide ou partie terminée")
-
-@app.post("/api/hangman/{game_id}/guess-word")
-def make_hangman_word_guess(game_id: str, guess_input: HangmanInput):
-    game = _get_game(game_id)
-    try:
-        masked_word = game.guess_word(guess_input.prop)
-        return _hangman_response(game, masked_word)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e) or "Impossible de proposer un mot")
+        raise HTTPException(status_code=400, detail="Lettre invalide ou partie terminée")
 
 @app.post("/api/hangman/{game_id}/help")
 def ask_hangman_help(game_id: str):
@@ -204,4 +196,4 @@ def ask_hangman_help(game_id: str):
         masked_word = game.ask_for_help()
         return _hangman_response(game, masked_word)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e) or "Indice déjà utilisé ou partie terminée")
+        raise HTTPException(status_code=400, detail="Indice déjà utilisé ou partie terminée")

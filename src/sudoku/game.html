@@ -2,24 +2,21 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sudoku | Mini Games</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+    <title>Mini Games</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="/static/styles.css">
     <link rel="stylesheet" href="/static/games.css">
 </head>
 <body>
     <main class="page">
-        <nav style="margin-bottom: 24px;">
-            <a href="/" class="btn-secondary">&larr; Retour à l'accueil</a>
+        <nav>
+            <a href="/" class="btn-secondary"><i class="fa fa-home"></i> Retour à l'accueil</a>
         </nav>
 
-        <header style="margin-bottom: 28px;">
-            <div class="eyebrow" style="margin-bottom: 14px;">
+        <header>
+            <div class="eyebrow">
                 <span class="dt"></span>
-                02 / Nombres
+                02 / Réflexion
             </div>
             <h1 class="h-display" style="font-size: clamp(2.4rem, 5vw, 3.6rem); margin-bottom: 8px;">
                 <span class="grd">Sudoku</span>
@@ -27,9 +24,9 @@
             <p class="body-lg">Complétez la grille 9x9 sans jamais répéter un chiffre par ligne, colonne ou bloc.</p>
         </header>
 
-        <section id="game-config" class="panel" style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
-            <label for="difficulty" class="body-md" style="font-weight: 500; color: var(--ink);">Niveau :</label>
-            <select id="difficulty" style="min-width: 160px;">
+        <section id="game-config" class="panel game-config">
+            <label for="difficulty" class="body-md" style="color: var(--ink);">Niveau :</label>
+            <select id="difficulty">
                 <option value="easy" style="background: var(--bg-2); color: var(--ink);">Facile</option>
                 <option value="normal" style="background: var(--bg-2); color: var(--ink);">Normal</option>
                 <option value="hard" style="background: var(--bg-2); color: var(--ink);">Difficile</option>
@@ -38,136 +35,21 @@
         </section>
 
         <section id="game-area" class="panel sudoku-game-area" aria-live="polite" hidden>
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+            <div class="sudoku-game-area-top">
                 <p id="status" class="status" style="margin: 0;">Remplissez les cases vides de 1 à 9.</p>
                 <p id="win-message" class="win-message" style="margin: 0;" hidden>Bravo ! Grille complétée !</p>
             </div>
 
-            <div style="display: flex; justify-content: center; overflow-x: auto; padding-bottom: 4px;">
+            <div class="sudoku-board-container">
                 <div id="board" aria-label="Grille de jeu"></div>
             </div>
 
-            <div style="display: flex; justify-content: center; gap: 12px; margin-top: 8px;">
+            <div class="sudoku-game-area-bottom">
                 <button type="button" class="game-btn" onclick="checkSolution()">Vérifier la grille</button>
             </div>
         </section>
     </main>
 
-    <script>
-        let currentGameId = null;
-
-        // Fonction pour appeler la route Python qui crée la partie
-        async function startGame() {
-            const difficulty = document.getElementById('difficulty').value;
-
-            const response = await fetch('/api/sudoku/create', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ difficulty: difficulty })
-            });
-            const data = await response.json();
-
-            currentGameId = data.game_id;
-
-            // Met à jour l'interface web
-            drawBoard(data.grid);
-            document.getElementById('game-area').hidden = false;
-            document.getElementById('win-message').hidden = true;
-            document.getElementById('status').hidden = false;
-            document.getElementById('status').textContent = 'Remplissez les cases vides de 1 à 9.';
-        }
-
-        // Fonction pour afficher la grille (0 = case vide)
-        function drawBoard(grid) {
-            const board = document.getElementById('board');
-            board.innerHTML = '';
-
-            grid.forEach(row => {
-                row.forEach(value => {
-                    const cell = document.createElement('input');
-                    cell.className = 'cell';
-                    cell.maxLength = 1;
-                    cell.inputMode = 'numeric';
-
-                    if (value !== 0) {
-                        cell.value = value;
-                        cell.readOnly = true;
-                        cell.classList.add('given');
-                    } else {
-                        // N'accepte que les chiffres de 1 à 9
-                        cell.addEventListener('input', () => {
-                            cell.value = cell.value.replace(/[^1-9]/g, '');
-                            cell.classList.remove('error');
-                        });
-                    }
-
-                    board.appendChild(cell);
-                });
-            });
-        }
-
-        // Fonction pour lire la grille du joueur sous forme de liste 9 x 9
-        function readBoard() {
-            const cells = document.querySelectorAll('#board .cell');
-            const board = [];
-
-            cells.forEach((cell, index) => {
-                if (index % 9 === 0) {
-                    board.push([]);
-                }
-                board[board.length - 1].push(Number(cell.value) || 0);
-            });
-
-            return board;
-        }
-
-        // Fonction pour envoyer la grille au code Python
-        async function checkSolution() {
-            const status = document.getElementById('status');
-
-            try {
-                const response = await fetch(`/api/sudoku/${currentGameId}/check`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ board: readBoard() })
-                });
-                const data = await response.json();
-
-                if (!response.ok) {
-                    status.textContent = data.detail || 'Erreur lors de la vérification.';
-                    return;
-                }
-
-                showResult(data);
-            }
-            catch (error) {
-                console.error('Erreur :', error);
-                status.textContent = 'Erreur de connexion au serveur.';
-            }
-        }
-
-        // Fonction pour surligner les erreurs en rouge, ou toute la grille en vert si gagné
-        function showResult(data) {
-            const cells = document.querySelectorAll('#board .cell');
-            const status = document.getElementById('status');
-
-            cells.forEach(cell => cell.classList.remove('error'));
-            data.errors.forEach(([row, col]) => cells[row * 9 + col].classList.add('error'));
-
-            if (data.status === 'won') {
-                cells.forEach(cell => {
-                    cell.classList.add('won');
-                    cell.readOnly = true;
-                });
-                status.hidden = true;
-                document.getElementById('win-message').hidden = false;
-            } else if (data.errors.length > 0) {
-                const n = data.errors.length;
-                status.textContent = `${n} erreur${n > 1 ? 's' : ''} détectée${n > 1 ? 's' : ''} dans la grille.`;
-            } else {
-                status.textContent = 'Aucune erreur pour le moment, continuez !';
-            }
-        }
-    </script>
+    <script src="/static/sudoku/script.js"></script>
 </body>
 </html>
