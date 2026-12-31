@@ -6,6 +6,8 @@ Notre projet dans le cadre du cours Infrastructures et systèmes logiciels
 consiste en une plateforme regroupant 4 mini-jeux : Wordle, 
 Hangman, Sudoku et Mastermind.
 
+La version finale du projet a été déployée à l'adresse suivante : [Mini-jeux](https://csc-5cs12-ae.fastapicloud.dev/).
+
 
 ## Technologies utilisées
 
